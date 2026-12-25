@@ -6,7 +6,7 @@ def manifest(data):
  b=bytearray(data)
  old='1.6.0'.encode('utf-16le')
  assert b.count(old)==1
- b=b.replace(old,'1.7.0'.encode('utf-16le'))
+ b=b.replace(old,'1.7.1'.encode('utf-16le'))
  pos=8
  while pos<len(b):
   typ,head,size=struct.unpack_from('<HHI',b,pos)
@@ -20,7 +20,7 @@ def manifest(data):
     at=pos+head+start+i*step
     if struct.unpack_from('<I',b,at+4)[0]==version:
      assert struct.unpack_from('<I',b,at+16)[0]==16
-     struct.pack_into('<I',b,at+16,17)
+     struct.pack_into('<I',b,at+16,18)
      return b
   pos+=size
  raise ValueError('Version code missing')

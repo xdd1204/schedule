@@ -30,7 +30,14 @@ function boot() {
   vm.runInContext(fs.readFileSync('app/src/main/assets/consecutive.js','utf8'), ctx);
   return { get, run: expr => vm.runInContext(expr, ctx) };
 }
+assert.equal(boot().run('state.courses.length'), 0);
+storage.delete('schedule_reset_1_7_1');
+storage.set('schedule_reset_1_2_0', 'done');
+storage.set('schedule_courses', JSON.stringify([{id:1,name:'Old',day:0,start:1,end:2,weeks:'1-8'}]));
+storage.set('schedule_semesterMonday', JSON.stringify('2026-09-07'));
 const app = boot();
+assert.equal(storage.get('schedule_courses'), '[]');
+assert.equal(storage.get('schedule_semesterMonday'), JSON.stringify('2026-09-07'));
 assert.match(app.get('#dayTabs').innerHTML, /周一/);
 assert.match(app.get('#schedule').innerHTML, /period/);
 assert.equal(app.run('state.courses.length'), 0);

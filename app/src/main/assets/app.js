@@ -11,7 +11,22 @@ function nextCourseColor() {
   return colorBag.pop();
 }
 const $=s=>document.querySelector(s); const clone=x=>JSON.parse(JSON.stringify(x));
-let state={day:(new Date().getDay()+6)%7,times:load('times',DEFAULT_TIMES),courses:load('courses',DEFAULT_COURSES)};
+let state={day:(new Date().getDay()+6)%7,times:load('times',DEFAULT_TIMES),courses:loadCourses()};
+// Clear pre-1.7.1 courses before the first render. Keep timetable settings.
+function loadCourses() {
+  try {
+    const resetKey = 'schedule_reset_1_7_1';
+    if (localStorage.getItem(resetKey) !== 'done') {
+      localStorage.setItem('schedule_courses', '[]');
+      localStorage.setItem(resetKey, 'done');
+      return [];
+    }
+    return load('courses', DEFAULT_COURSES);
+  } catch (error) {
+    console.warn('Cannot access course storage', error);
+    return [];
+  }
+}
 function load(k,d){try{let v=localStorage.getItem('schedule_'+k);return v?JSON.parse(v):clone(d)}catch(e){return clone(d)}}
 function save(){localStorage.setItem('schedule_courses',JSON.stringify(state.courses));localStorage.setItem('schedule_times',JSON.stringify(state.times))}
 function toast(t){const e=$('#toast');e.textContent=window.translateMessage(t);e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1500)}

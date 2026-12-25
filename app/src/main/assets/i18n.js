@@ -135,6 +135,9 @@ function applyLanguage() {
   ['day','start','end'].forEach((id,i)=>document.getElementById(id).value=values[i]);
   document.getElementById('language').value=language;
   document.getElementById('modalTitle').textContent=t(document.getElementById('courseId').value?'编辑课程':'添加课程');
+  const offlineButton=document.getElementById('offlineBtn');
+  offlineButton.textContent=language==='en'?'Recognize screenshot offline':'识别课表截图 · 离线不联网';
+  offlineButton.nextElementSibling.textContent=language==='en'?'Recognition runs on your phone. No upload or API key is needed. For best results, use a screenshot from your school system.':'模型在手机本地运行：图片不上传、不用填 Key，几秒出结果。建议用教务系统的课表截图。';
   document.getElementById('scanBtn').textContent=t('选择课表照片 · 自动识别');
   document.getElementById('ocrStatus').textContent='';
   document.getElementById('toast').textContent='';

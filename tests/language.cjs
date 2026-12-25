@@ -7,7 +7,8 @@ const assert=require('node:assert/strict');
  await page.goto(require('url').pathToFileURL(require('path').resolve('app/src/main/assets/index.html')).href);
  // Simulate upgrading with existing user courses and custom class times.
  await page.evaluate(()=>{
-  localStorage.removeItem('schedule_reset_1_2_0');
+  localStorage.setItem('schedule_reset_1_2_0','done');
+  localStorage.removeItem('schedule_reset_1_7_1');
   localStorage.setItem('schedule_courses',JSON.stringify([{id:99,name:'Old course',day:0,start:1,end:2}]));
   const times=JSON.parse(localStorage.getItem('schedule_times')||JSON.stringify(DEFAULT_TIMES));
   times[0]=['07:30','08:15'];localStorage.setItem('schedule_times',JSON.stringify(times));
@@ -15,6 +16,12 @@ const assert=require('node:assert/strict');
  await page.reload();
  assert.equal(await page.evaluate(()=>state.courses.length),0);
  assert.equal(await page.evaluate(()=>state.times[0][0]),'07:30');
+ assert.equal(await page.evaluate(()=>localStorage.schedule_courses),'[]');
+ assert.equal(await page.locator('#allCoursesSelect option').count(),1);
+ assert.equal(await page.locator('.course').count(),0);
+ await page.click('#toggleWeek');
+ assert.equal(await page.locator('.filled').count(),0);
+ await page.click('#goToday');
  await page.locator('#settingsBtn').click();
  await page.locator('#language').selectOption('en');
  assert.equal(await page.locator('h1').textContent(),'My Schedule');

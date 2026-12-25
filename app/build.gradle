@@ -8,8 +8,8 @@ android {
         applicationId 'com.xianming.schedule'
         minSdk 24
         targetSdk 35
-        versionCode 17
-        versionName '1.7.0'
+        versionCode 18
+        versionName '1.7.1'
         def gatewayToken = ''
         if (gatewayToken && !(gatewayToken ==~ /[A-Za-z0-9]{32,512}/)) throw new GradleException('Invalid gateway access token format')
         buildConfigField 'String', 'AI_GATEWAY_TOKEN', '"' + gatewayToken + '"'
