@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <title>我的课程表</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="compact.css">
+</head>
+<body>
+  <header>
+    <div><div class="eyebrow">MY SCHEDULE</div><h1>我的课程表</h1><p id="dateText"></p></div>
+    <button class="icon-btn" id="settingsBtn" aria-label="设置">⚙</button>
+  </header>
+  <div id="weekBar">
+    <button id="prevWeek"></button><button id="goToday"></button><button id="nextWeek"></button><button id="toggleWeek"></button>
+  </div>
+  <nav id="dayTabs"></nav>
+  <div id="holiday" class="notice hidden"></div>
+  <main id="schedule"></main>
+  <button id="addBtn" class="fab"><span>＋</span>添加课程</button>
+
+  <div id="modal" class="modal hidden">
+    <div class="sheet">
+      <div class="handle"></div>
+      <div class="sheet-head"><h2 id="modalTitle">添加课程</h2><button id="closeBtn">×</button></div>
+      <form id="courseForm">
+        <button type="button" id="offlineBtn" class="scan">识别课表截图 · 离线不联网</button>
+        <p class="hint">模型在手机本地运行：图片不上传、不用填 Key，几秒出结果。建议用教务系统的课表截图。</p>
+        <p id="offlineStatus" class="hint" role="status"></p>
+        <button type="button" id="scanBtn" class="scan">用 AI 识别（需联网 + Key）</button>
+        <p class="hint">离线结果有偏差时，可用 AI 再认一次做对照。</p>
+        <button type="button" id="pasteOcr" class="scan">粘贴手机识别的文字</button>
+        <div id="ocrReview">
+          <label>识别文字（可编辑；整张课表请保留本次要添加的一门课）<textarea id="ocrText" rows="5"></textarea></label>
+          <button type="button" id="applyOcr" class="scan">填入下方表单</button>
+          <p id="ocrStatus" class="hint"></p>
+        </div>
+        <input type="hidden" id="courseId">
+        <label>课程名称<input id="name" required placeholder="例如：高等数学"></label>
+        <div class="two"><label>星期<select id="day"></select></label><label>颜色<select id="color"><option value="indigo">靛蓝</option><option value="rose">玫红</option><option value="green">绿色</option><option value="amber">橙色</option><option value="blue">蓝色</option></select></label></div>
+        <div class="two"><label>开始节次<select id="start"></select></label><label>结束节次<select id="end"></select></label></div>
+        <label class="consecutive"><input type="checkbox" id="consecutive">连堂课（合并相邻两节）</label>
+        <p id="consecutiveHint" class="hint"></p>
+        <p id="courseConflict" class="conflict-message hidden" role="alert"></p>
+        <label>教室<input id="room" placeholder="例如：B471"></label>
+        <label>教师<input id="teacher" placeholder="例如：杨老师"></label>
+        <div class="actions"><button type="button" id="deleteBtn" class="danger hidden">删除</button><button type="submit" class="primary">保存课程</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal hidden">
+    <div class="sheet tall">
+      <div class="handle"></div>
+      <div class="sheet-head"><h2>设置</h2><button id="settingsClose">×</button></div>
+      <label>语言 / Language<select id="language"><option value="zh">中文</option><option value="en">English</option></select></label>
+      <div class="ai-block">
+        <h3>AI 识别</h3>
+        <p class="hint" id="aiModeHint">正在读取配置…</p>
+        <label>智谱 API Key<input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="在 open.bigmodel.cn 生成后粘贴"></label>
+        <div class="ai-row"><button type="button" id="saveAiKey" class="scan">保存 Key</button><button type="button" id="testAi" class="scan">测试连接</button></div>
+        <p class="hint" id="aiStatus" role="status"></p>
+        <p class="hint">Key 只存在本机，课表照片直接发给智谱识别，不经过任何中间服务器。</p>
+        <details>
+          <summary>改用自建识别服务</summary>
+          <label>服务地址<input id="aiGatewayUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/recognize"></label>
+          <label>访问口令<input id="aiGatewayToken" type="password" autocomplete="off"></label>
+          <button type="button" id="saveGateway" class="scan">保存服务地址</button>
+          <p class="hint">填了 Key 就优先用 Key 直连；两者都没有时识别不可用。</p>
+        </details>
+      </div>
+      <button type="button" id="calendarAccess" class="scan">授权 / 刷新手机日历</button>
+      <p id="calendarStatus" class="hint"></p>
+      <p class="hint">读取手机日历中可共享的节假日相关全天日程，仅用于提示，不修改日历。部分品牌内置的假期标记可能无法读取。</p>
+      <button type="button" id="openCalendar" class="scan">查看手机日历</button>
+      <div id="timeEditor"></div>
+      <div class="actions"><button id="resetBtn" class="danger">删除课表</button><button id="saveTimes" class="primary">保存时间</button></div>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <div id="importModal" class="modal hidden"><div class="sheet tall">
+    <div class="sheet-head"><h2>核对识别课程</h2><button type="button" id="closeImport">×</button></div>
+    <p class="hint">已确认的课程默认折叠，需要核对的项目会自动展开标出。取消勾选可跳过课程。</p>
+    <div id="importRows"></div>
+    <p id="importError" class="hint" role="alert"></p>
+    <button type="button" id="saveImport" class="scan">保存勾选课程</button>
+  </div></div>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+  <script src="enhancements.js"></script>
+  <script src="calendar.js"></script>
+  <script src="consecutive.js"></script>
+  <script src="table-parser.js"></script>
+  <script src="conflicts.js"></script>
+  <script src="photo-import.js"></script>
+  <script src="grid-rebuild.js"></script>
+  <script src="weeks-core.js"></script>
+  <script src="weeks.js"></script>
+  <script src="ai-import.js"></script>
+  <script src="offline-import.js"></script>
+  <script src="ai-settings.js"></script>
+  <script>applyLanguage();</script>
+</body>
+</html>

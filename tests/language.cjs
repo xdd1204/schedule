@@ -1,0 +1,54 @@
+const {chromium}=require('C:/Users/xianming/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({channel:'msedge',headless:true});
+ const page=await browser.newPage({viewport:{width:393,height:852}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(require('url').pathToFileURL(require('path').resolve('app/src/main/assets/index.html')).href);
+ // Simulate upgrading with existing user courses and custom class times.
+ await page.evaluate(()=>{
+  localStorage.removeItem('schedule_reset_1_2_0');
+  localStorage.setItem('schedule_courses',JSON.stringify([{id:99,name:'Old course',day:0,start:1,end:2}]));
+  const times=JSON.parse(localStorage.getItem('schedule_times')||JSON.stringify(DEFAULT_TIMES));
+  times[0]=['07:30','08:15'];localStorage.setItem('schedule_times',JSON.stringify(times));
+ });
+ await page.reload();
+ assert.equal(await page.evaluate(()=>state.courses.length),0);
+ assert.equal(await page.evaluate(()=>state.times[0][0]),'07:30');
+ await page.locator('#settingsBtn').click();
+ await page.locator('#language').selectOption('en');
+ assert.equal(await page.locator('h1').textContent(),'My Schedule');
+ assert.equal(await page.locator('#settingsModal h2').textContent(),'Settings');
+ assert.match(await page.locator('#calendarStatus').textContent(),/Allow/);
+ await page.locator('#settingsClose').click();
+ await page.getByRole('button',{name:/Mon/}).click();
+ await page.locator('[data-period="1"]').click();
+ await page.locator('#name').fill('数学 Mathematics');
+ await page.locator('#consecutive').check();
+ assert.match(await page.locator('#consecutiveHint').textContent(),/periods 1–2/);
+ await page.locator('#courseForm button[type=submit]').click();
+ assert.match(await page.locator('#toast').textContent(),/Course saved/);
+ await page.reload();
+ assert.equal(await page.locator('h1').textContent(),'My Schedule');
+ assert.equal(await page.evaluate(()=>state.courses.length),1);
+ assert.equal(await page.evaluate(()=>state.courses[0].name),'数学 Mathematics');
+ await page.locator('#settingsBtn').click();
+ await page.locator('#language').selectOption('zh');
+ assert.equal(await page.locator('h1').textContent(),'我的课程表');
+ await page.locator('#language').selectOption('en');
+ await page.locator('#settingsClose').click();
+ await page.locator('#addBtn').click();
+ assert.equal(await page.locator('#modalTitle').textContent(),'Add course');
+ // User content stays unmodified; all empty form labels must be English.
+ const formText=await page.locator('#courseForm').innerText();
+ assert.equal(/[\u4e00-\u9fff]/.test(formText),false,formText);
+ await page.screenshot({path:'preview-1.2.0-english.png',fullPage:true});
+ await page.locator('#closeBtn').click();
+ await page.locator('#settingsBtn').click();
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('#resetBtn').click();
+ assert.equal(await page.evaluate(()=>state.courses.length),0);
+ assert.deepEqual(errors,[]);
+ await browser.close();
+ console.log('PASS upgrade wipe once, preserve new courses and times, bilingual UI, saved language, empty defaults');
+})().catch(e=>{console.error(e);process.exit(1)});

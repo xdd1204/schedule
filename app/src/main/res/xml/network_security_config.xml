@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cleartext is enabled so a self-hosted gateway can run on the LAN
+  (http://192.168.x.x:8787) while testing. AiGateway rejects plain HTTP for any
+  non-private host, so public traffic still has to use HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

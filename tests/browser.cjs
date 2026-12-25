@@ -1,0 +1,68 @@
+const {chromium} = require('C:/Users/xianming/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const assert = require('node:assert/strict');
+(async()=>{
+ const browser = await chromium.launch({channel:'msedge',headless:true});
+ const page = await browser.newPage({viewport:{width:393,height:852}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(require('url').pathToFileURL(require('path').resolve('app/src/main/assets/index.html')).href);
+ assert.equal(await page.locator('.day').count(),7);
+ await page.getByRole('button',{name:/周六/}).click();
+ await page.locator('[data-period="1"]').click();
+ await page.locator('#name').fill('周末测试课');
+ await page.locator('#consecutive').check();
+ assert.equal(await page.locator('#end').inputValue(),'2');
+ await page.locator('#courseForm button[type=submit]').click();
+ assert.equal(await page.getByText('周末测试课',{exact:true}).count(),1);
+ assert.equal(await page.locator('[data-period="2"]').count(),0);
+ await page.getByText('周末测试课',{exact:true}).click();
+ assert.equal(await page.locator('#consecutive').isChecked(),true);
+ await page.locator('#consecutive').uncheck();
+ assert.equal(await page.locator('#end').inputValue(),'1');
+ await page.locator('#courseForm button[type=submit]').click();
+ assert.equal(await page.locator('[data-period="2"]').count(),1);
+ await page.locator('[data-period="2"]').click();
+ await page.locator('#name').fill('第二节课');
+ await page.locator('#courseForm button[type=submit]').click();
+ await page.getByText('周末测试课',{exact:true}).click();
+ await page.locator('#consecutive').check();
+ await page.locator('#courseForm button[type=submit]').click();
+ assert.equal(await page.locator('#modal').isVisible(),true);
+ assert.match(await page.locator('#toast').textContent(),/已有课程/);
+ await page.locator('#closeBtn').click();
+ await page.locator('[data-period="11"]').click();
+ assert.equal(await page.locator('#consecutive').isDisabled(),true);
+ await page.locator('#closeBtn').click();
+ await page.reload();
+ assert.equal(await page.locator('.day.active').getAttribute('data-day'),String((new Date().getDay()+6)%7));
+ await page.locator('#addBtn').click();
+ await page.evaluate(()=>window.onPhotoText('课程：测试OCR\n周日 第3-4节\nB471\n教师：杨老师',''));
+ await page.locator('#applyOcr').click();
+ assert.equal(await page.locator('#day').inputValue(),'6');
+ await page.locator('#courseForm button[type=submit]').click();
+ assert.equal(await page.getByText('测试OCR',{exact:true}).count(),1);
+ await page.clock.install({time:new Date(2027,0,5,12)});
+ await page.evaluate(()=>{
+   window.PhoneCalendar={
+     readDay:(timestamp,id)=>{window.requestedCalendarDate=timestamp;window.onCalendarDay(id,'ok',['春节放假'])},
+     requestAccess:()=>window.refreshPhoneCalendar(),openCalendar:()=>{}
+   };
+   window.syncToday();
+ });
+ assert.equal(await page.locator('.day.active').getAttribute('data-day'),'1');
+ assert.equal(await page.locator('#holiday').textContent(),'今日放假');
+ await page.evaluate(()=>window.onCalendarDay(calendarRequestId,'ok',[]));
+ assert.equal(await page.locator('#holiday').isVisible(),false);
+ await page.evaluate(()=>window.onCalendarDay(calendarRequestId,'permission',[]));
+ assert.equal(await page.locator('#holiday').isVisible(),false);
+ await page.evaluate(()=>window.onCalendarDay(calendarRequestId,'ok',['端午节']));
+ assert.equal(await page.locator('#holiday').isVisible(),false);
+ assert.equal(await page.evaluate(()=>new Date(window.requestedCalendarDate).getFullYear()),2027);
+ await page.getByRole('button',{name:/周日/}).click();
+ assert.equal(await page.evaluate(()=>new Date(window.requestedCalendarDate).getDay()),0);
+ assert.equal(await page.locator('#holiday').textContent(),'当日放假');
+ await page.evaluate(()=>window.onCalendarDay(calendarRequestId,'ok',[]));
+ await page.screenshot({path:'preview-1.1.2.png',fullPage:true});
+ assert.deepEqual(errors,[]);
+ await browser.close();
+ console.log('PASS browser: seven days, empty-slot add, reload date, OCR review/save, no page errors');
+})().catch(e=>{console.error(e);process.exit(1)});

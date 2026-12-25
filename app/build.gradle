@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.xianming.schedule'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.xianming.schedule'
+        minSdk 24
+        targetSdk 35
+        versionCode 17
+        versionName '1.7.0'
+        def gatewayToken = ''
+        if (gatewayToken && !(gatewayToken ==~ /[A-Za-z0-9]{32,512}/)) throw new GradleException('Invalid gateway access token format')
+        buildConfigField 'String', 'AI_GATEWAY_TOKEN', '"' + gatewayToken + '"'
+        buildConfigField 'String', 'AI_GATEWAY_URL', '"' + (project.findProperty('aiGatewayUrl') ?: '').replace('\\','\\\\').replace('"','\\"') + '"'
+        // 只保留手机实际使用的架构：x86/x86_64 仅模拟器需要，白占约 8MB
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+
+    buildFeatures { buildConfig true }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            // Keep the existing install identity so users can update without losing data.
+            signingConfig signingConfigs.debug
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    packaging { jniLibs { useLegacyPackaging true } }
+}
+dependencies {
+    // 离线中文 OCR（bundled：模型打包进 APK，不需要 GMS、不需要联网）
+    implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
+}

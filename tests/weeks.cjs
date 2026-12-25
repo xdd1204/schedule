@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');const w=require('../app/src/main/assets/weeks-core');
+assert.ok(w.parseWeeks('(2-17)周').includes(17));assert.ok(w.parseWeeks('1-1000000000单周').includes(999999999));assert.ok(!w.parseWeeks('1-120双周').includes(119));
+assert.equal(w.weeksOverlap('1-120单周','1-120双周'),false);assert.equal(w.weeksOverlap('1-8','9-120'),false);assert.equal(w.weeksOverlap('1,3,5','5-200'),true);assert.equal(w.weeksOverlap('','1-200'),true);
+assert.throws(()=>w.parseWeeks('8-1'));assert.throws(()=>w.parseWeeks('0'));assert.throws(()=>w.parseWeeks('2单周'));
+assert.equal(w.weekNumber('2026-09-07',new Date(2026,8,6)),0);assert.equal(w.weekNumber('2026-09-07',new Date(2026,8,13)),1);assert.equal(w.weekNumber('2026-09-07',new Date(2026,8,14)),2);assert.equal(w.weekNumber('2026-09-08'),null);
+const {chromium}=require('C:/Users/xianming/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(require('url').pathToFileURL(require('path').resolve('app/src/main/assets/index.html')).href);
+await page.locator('#addBtn').click();await page.locator('#name').fill('长学期课程');await page.locator('#courseWeeks').fill('61-120单周');await page.locator('#courseForm button[type=submit]').click();assert.equal(await page.evaluate(()=>state.courses[0].weeks),'61-120单周');
+await page.locator('#addBtn').click();await page.locator('#name').fill('双周课程');await page.locator('#courseWeeks').fill('61-120双周');await page.locator('#courseForm button[type=submit]').click();assert.equal(await page.evaluate(()=>state.courses.length),2);
+await page.reload();assert.equal(await page.evaluate(()=>state.courses.length),2);
+await page.locator('#settingsBtn').click();await page.locator('#semesterMonday').fill('2026-09-07');await page.locator('#saveTimes').click();assert.equal(await page.evaluate(()=>semesterMonday),'2026-09-07');assert.equal(await page.locator('.course').count(),0);
+await page.evaluate(()=>onAiRecognition({courses:[{name:'AI课程',day:1,start:3,end:4,weeks:'(101-120)周'}]}));assert.equal(await page.locator('.course-weeks').inputValue(),'(101-120)周');await page.locator('#saveImport').click();assert.equal(await page.evaluate(()=>state.courses.length),3);
+assert.deepEqual(errors,[]);console.log('PASS unbounded interval weeks, parity, conflicts, semester date, persistence, current-week filtering, AI review/save');}finally{await browser.close();}})();

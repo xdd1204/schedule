@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>导入核对界面预览</title>
+<style>
+  body{margin:0;padding:28px;background:#f4f4f8;font:14px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:#22222b}
+  h1{font-size:17px;margin:0 0 6px}
+  p.lead{margin:0 0 18px;color:#666;font-size:13px;max-width:760px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+  .bar button{border:1px solid #d8d8e2;background:#fff;color:#333;border-radius:10px;padding:9px 14px;font-size:13px;cursor:pointer}
+  .bar button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+  .stage{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+  .phone{width:392px;height:800px;border:0;border-radius:22px;background:#fff;box-shadow:0 1px 3px rgba(16,16,25,.14),0 10px 30px rgba(16,16,25,.08);overflow:hidden}
+  .note{flex:1;min-width:260px;max-width:420px;background:#fff;border-radius:14px;padding:18px 20px}
+  .note h2{font-size:14px;margin:0 0 10px}
+  .note ul{margin:0;padding-left:18px;color:#555;font-size:13px}
+  .note li{margin:7px 0}
+  .note code{background:#f1f1f6;border-radius:4px;padding:1px 5px;font-size:12px}
+</style>
+</head>
+<body>
+<h1>导入核对界面预览</h1>
+<p class="lead">下面的手机画面是真实运行 <code>index.html</code> 得出的，用的是改过的 <code>photo-import.js</code> 和 <code>compact.css</code>，不是示意图。点按钮切换数据看折叠和标红的表现。</p>
+
+<div class="bar">
+  <button id="mixed" class="on">混合：4 门正常 + 2 门需核对</button>
+  <button id="clean">全部正常（6 门）</button>
+  <button id="reopen">重新打开核对面板</button>
+  <button id="settings">看 AI 配置界面</button>
+</div>
+
+<div class="stage">
+  <iframe id="frame" class="phone" src="/app/src/main/assets/index.html"></iframe>
+  <div class="note">
+    <h2>这次改动看什么</h2>
+    <ul>
+      <li>无异常的课程<strong>折成一行</strong>，只显示课名和星期节次</li>
+      <li>可疑的课程<strong>自动展开</strong>，左边框标黄、圆点标红</li>
+      <li>底部一句话说清「几门能直接存、几门要看」</li>
+      <li>取消勾选后整行变灰，但不会消失</li>
+      <li>改对之后圆点转绿，底部计数跟着变</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const MIXED=[
+  {name:'高等数学A',day:0,start:1,end:2,teacher:'张伟',room:'B471',weeks:'1-16周',source:'高等数学A\n张伟\nB471\n1-16周',warnings:[]},
+  {name:'大学英语',day:1,start:3,end:4,teacher:'李娜',room:'C204',weeks:'1-16周',source:'大学英语\n李娜\nC204\n1-16周',warnings:[]},
+  {name:'线性代数',day:2,start:1,end:2,teacher:'王强',room:'B305',weeks:'1-16周',source:'线性代数\n王强\nB305\n1-16周',warnings:[]},
+  {name:'物理实验',day:null,start:5,end:6,teacher:'赵敏',room:'实验楼',weeks:'3-17周',source:'物理实验\n赵敏\n物理实验楼204\n3-17周',warnings:['星期与表头不一致或缺失，请核对。']},
+  {name:'体育',day:3,start:null,end:null,teacher:'',room:'操场',weeks:'1-16周',source:'体育\n操场\n1-16周',warnings:['课程名或节次不完整，请核对。']},
+  {name:'形势与政策',day:4,start:7,end:8,teacher:'刘洋',room:'A101',weeks:'1-8周',source:'形势与政策\n刘洋\nA101\n1-8周',warnings:[]}
+];
+const CLEAN=MIXED.filter(c=>!c.warnings.length||c.day!==null).slice(0,6).map((c,i)=>({
+  ...c,day:[0,1,2,3,4,5][i],start:1,end:2,teacher:c.teacher||'待定',warnings:[]
+}));
+
+const frame=document.getElementById('frame');
+let ready=false,pending=null;
+
+function render(data){
+  const win=frame.contentWindow;
+  if(!ready){pending=data;return;}
+  win.showImport(JSON.parse(JSON.stringify(data)));
+}
+frame.addEventListener('load',()=>{
+  ready=true;
+  if(pending){render(pending);pending=null;}
+});
+document.getElementById('mixed').onclick=e=>{setActive(e.target);render(MIXED)};
+document.getElementById('clean').onclick=e=>{setActive(e.target);render(CLEAN)};
+document.getElementById('reopen').onclick=()=>{render(MIXED)};
+document.getElementById('settings').onclick=()=>{frame.contentWindow.openSettings()};
+function setActive(btn){
+  document.querySelectorAll('.bar button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+</script>
+</body>
+</html>
